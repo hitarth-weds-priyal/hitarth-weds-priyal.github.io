@@ -3,7 +3,7 @@
 window.WEDDING = {
   venue: { name: 'Treat Beach Resort & Spa', place: 'Gholvad, Maharashtra', map: 'https://maps.google.com/maps?q=Treat%20Beach%20Resort%20%26%20Spa%20Gholvad' },
   replyBy: '',                                        // e.g. '10 January'
-  piano: false,                                       // true once piano.m4a and piano.mp3 are in place
+  piano: true,                                        // true once piano.m4a and piano.mp3 are in place
   danceFrames: 0,                                     // how many site/dance/fNN.webp there are; 0 hides the dance
   ask: [
     { id: 'lunch', short: 'Welcome lunch', when: 'Saturday, 11:30 am' },

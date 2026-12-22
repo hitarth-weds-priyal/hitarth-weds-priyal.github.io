@@ -38,22 +38,38 @@ document.querySelectorAll('[data-art]').forEach(el => { el.innerHTML = G[el.data
 
 /* ---------- soft piano: starts with the first lamp, stops when the page is hidden ---------- */
 const sound = $('#sound');
-let piano = null, wantMusic = false;
-function play(on) {
-  if (!W.piano) return;
-  wantMusic = on;
-  if (on && !piano) {
-    piano = new Audio();
-    piano.src = piano.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'piano.m4a' : 'piano.mp3';
-    piano.loop = true; piano.volume = .7;
+let ac = null, pianoIn = false, wantMusic = false;
+function audio() {                                    // must first run inside a tap, or phones refuse to play
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!ac && C) { try { ac = new C(); } catch (e) { ac = null; } }
+  return ac;
+}
+async function piano(startAt) {
+  if (pianoIn) return;
+  pianoIn = true;
+  for (const f of ['piano.m4a', 'piano.mp3']) {
+    try {
+      const r = await fetch(f); if (!r.ok) continue;
+      const data = await r.arrayBuffer(), buf = await new Promise((y, n) => { const p = ac.decodeAudioData(data, y, n); if (p && p.catch) p.catch(n); });
+      const s = ac.createBufferSource(), g = ac.createGain(), t = Math.max(startAt, ac.currentTime + .05);
+      s.buffer = buf; s.loop = true; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.8, t + 1.2);
+      s.connect(g); g.connect(ac.destination); s.start(t);
+      return;
+    } catch (e) {}
   }
-  if (piano) { if (on) { const p = piano.play(); if (p) p.catch(() => { wantMusic = false; sound.setAttribute('aria-pressed', 'false'); }); } else piano.pause(); }
-  sound.hidden = false; sound.setAttribute('aria-pressed', String(on));
+  pianoIn = false; wantMusic = false; paintSound();     // could not load: the button shows it as off, a tap tries again
+}
+function paintSound() { sound.hidden = !W.piano; sound.setAttribute('aria-pressed', String(wantMusic)); }
+function play(on, delay = 0) {
+  if (!W.piano || !audio()) return;
+  wantMusic = on;
+  if (on) { ac.resume().catch(() => {}); piano(ac.currentTime + delay); } else ac.suspend().catch(() => {});
+  paintSound();
 }
 sound.addEventListener('click', () => play(!wantMusic));
+document.addEventListener('visibilitychange', () => { if (ac) (document.hidden || !wantMusic ? ac.suspend() : ac.resume()).catch(() => {}); });
 let lastY = 0;                                       // the button steps aside while reading on, and returns on the way up
 addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - lastY) < 12) return; sound.classList.toggle('away', y > lastY && y > innerHeight * .5); lastY = y; }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (piano) { if (document.hidden) piano.pause(); else if (wantMusic) piano.play().catch(() => {}); } });
 
 /* ---------- the dance: scrolling turns the couple ---------- */
 if (W.danceFrames) {
@@ -74,7 +90,6 @@ if (W.danceFrames) {
 }
 
 /* ---------- lighting: the flame travels down the table, one soft plucked note per lamp ---------- */
-let ac = null;
 function pluck(i) {
   if (!ac) return;
   const hz = [220, 277.18, 329.63, 369.99, 440, 554.37, 659.26, 880][i], t = ac.currentTime + .01;
@@ -96,12 +111,10 @@ function lightAll(how) {                              // 'tap' plays the ceremon
   if (started) return;
   started = true;
   if (how === 'tap' && !reduce.matches) {
-    try { const C = window.AudioContext || window.webkitAudioContext; if (C) { ac = new C(); ac.resume(); } } catch (e) { ac = null; }
-    play(true);
+    play(true, 2.3);
     lightOne(0, true);
     setTimeout(() => hero.classList.add('lit'), 500);
     for (let i = 1; i < LAMPS; i++) setTimeout(() => lightOne(i, true), 420 + i * 260);
-    setTimeout(() => { if (ac) ac.close().catch(() => {}); ac = null; }, 6000);
   } else {
     if (how === 'tap') play(true); else sound.hidden = !W.piano;
     if (how !== 'tap') hero.classList.add('now');
