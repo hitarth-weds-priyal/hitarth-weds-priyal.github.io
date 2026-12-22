@@ -74,7 +74,7 @@ function lightAll(how) {                              // 'tap' switches the bulb
   started = true;
   if (how === 'tap') play(true, reduce.matches ? 0 : 2.3);
   else if (W.piano) paintSound();
-  if (how === 'tap' && !reduce.matches) { LENS.light(); for (let i = 0; i < LAMPS; i++) setTimeout(() => pluck(i), 120 + i * 270); } else LENS.now();
+  if (how === 'tap') { LENS.light(); for (let i = 0; i < LAMPS; i++) setTimeout(() => pluck(i), 120 + i * 270); } else LENS.now();
   hero.classList.add('lit');
   if (how === 'tap') setTimeout(() => $('#names').focus({ preventScroll: true }), 900);
 }
@@ -86,7 +86,7 @@ addEventListener('scroll', onScroll, { passive: true });
   const v = W.venue;
   $('#where').textContent = `${v.name}, Gholvad`;
   $('#notes').innerHTML = `<div><dt>Where</dt><dd>${esc(v.name)}<br>${esc(v.place)}<br><a href="${esc(v.map)}" target="_blank" rel="noopener">Open in Maps</a></dd></div>
-    <div><dt>By road</dt><dd>Around three and a half hours from Mumbai. Leave by seven and you’ll be there for eleven.</dd></div>
+    <div><dt>By road</dt><dd>Around three and a half hours from Mumbai. Leave by seven and you’ll be there in good time for lunch.</dd></div>
     <div><dt>By train</dt><dd>Gholvad station is a short walk from the resort.</dd></div>
     <div><dt>The weather</dt><dd>Warm by day, around 23 degrees after dinner. A light shawl is plenty.</dd></div>`;
 }

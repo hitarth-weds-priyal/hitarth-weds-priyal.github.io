@@ -25,12 +25,12 @@ vec3 hero(vec2 u, float l){
   vec2 q = u;
   vec4 m = texture(M, q);
   vec3 c = textureLod(A, q, l).rgb, soft = textureLod(A, q, 6.).rgb;
-  float on = smoothstep(0., .05, lit*1.12 - m.r);
+  float on = smoothstep(0., .010, lit*1.12 - m.r);
   float amb = smoothstep(0., 1., clamp(lit*1.25 - .2 - .22*q.y, 0., 1.));
   float tw = 1. + .16*sin(time*(1.1+m.r*2.3) + m.r*90.)*m.g;
-  float pop = on*(1.-smoothstep(.05,.22,lit*1.12-m.r));
+  float pop = on*(1.-smoothstep(.012,.12,lit*1.12-m.r));
   vec3 base = mix(mix(c, soft, m.g)*vec3(.15,.185,.225), c, amb);
-  vec3 bulbs = mix(base, c*tw*(1.+pop*.9), m.g*on);
+  vec3 bulbs = mix(base, c*tw*(1.+pop*1.5), m.g*on);
   return mix(bulbs, bulbs + vec3(.10,.065,.025)*(1.-amb)*on*smoothstep(.55,.0,q.y), 1.);
 }
 vec3 one(int w, vec2 u, float l){ return w==0 ? (heroA>.5 ? hero(u,l) : textureLod(A,u,l).rgb) : textureLod(B,u,l).rgb; }
@@ -47,7 +47,7 @@ vec3 lens(int w, vec2 u, vec2 s, float r){
   }
   return a/n;
 }
-float reach(float e, float top){ float lo = top < .5 ? .42 : res.x > res.y ? .40 : .38; return smoothstep(lo, lo + (top < .5 ? .38 : .27), e); }
+float reach(float e, float top){ float lo = top < .5 ? .42 : .34; return smoothstep(lo, lo + (top < .5 ? .38 : .27), e); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 vec3 look(vec3 c, vec2 u, float m, float s){
   float asp = res.x/res.y, L = dot(c, vec3(.3,.59,.11)); vec2 a = vec2(u.x*asp, u.y);
@@ -137,7 +137,7 @@ function want(url, mip = true) {
   i.src = url; return e;
 }
 
-let W = 0, H = 0, dirty = true, lit = 0, litFrom = 0, names = null, px = [0, 0], aim = [0, 0], tops = [], endY = Infinity;
+let W = 0, H = 0, dirty = true, lit = 0, lighting = 0, names = null, px = [0, 0], aim = [0, 0], tops = [], endY = Infinity;
 function measure() { tops = secs.map(s => s.getBoundingClientRect().top + scrollY); const r = document.querySelector('.reply'); endY = r ? r.getBoundingClientRect().top + scrollY + 40 : Infinity; dirty = true; }
 function size() {
   const w = innerWidth, h = Math.max(innerHeight, cv.clientHeight), d = Math.min(devicePixelRatio || 1, wide() ? 1.5 : 2);
@@ -165,20 +165,21 @@ function frame(ms) {
   if (document.hidden) return;
   const y = scrollY, vh = innerHeight; let i = 0;
   while (i < secs.length - 1 && y >= tops[i + 1] - vh * .12) i++;
-  const next = secs[i + 1], t = next ? Math.min(1, Math.max(0, (y - (tops[i + 1] - vh * 1.02)) / (vh * .9))) : 0;
+  const next = secs[i + 1], t = next ? Math.min(1, Math.max(0, (y - (tops[i + 1] - vh * .86)) / (vh * .74))) : 0;
   if (y > endY) return;                                     // the reply sheet covers everything
-  if (litFrom) { lit = Math.min(1.15, (ms - litFrom) / 3600); if (lit >= 1.15) litFrom = 0; dirty = true; }
+  // counted in frames actually shown, so a phone that stutters while the piano loads never skips the lights
+  const step = Math.min(50, ms - (frame.last || ms)); frame.last = ms;
   px = px.map((p, k) => p + (aim[k] - p) * .06);
   const hero = i === 0;
+  if (lighting && tex['img/hero.jpg']?.t && tex['img/heromap.png']?.t) { lighting = Math.min(6400, lighting + step); lit = 1.15 * Math.pow(lighting / 6400, 2.3); if (lighting === 6400) lighting = 0; dirty = true; }
   if (!dirty && reduce && y === frame.y) return;
   if (!dirty && y === frame.y && ms - (frame.ms || 0) < 32) return;       // twinkle at 30 frames a second
   frame.y = y; frame.ms = ms; dirty = false;
   const a = want(src(secs[i])), b = next ? want(src(next)) : null; if (secs[i + 2] && t > .2) want(src(secs[i + 2]));
   const M = hero ? want('img/heromap.png', false) : null, ready = a.t && (!hero || M.t);
-  if (litFrom && !ready) litFrom = ms;
   const A = ready ? a : blank, B = b && b.t ? b : blank, fa = fit(A, focus(secs[i])), fb = fit(B, next ? focus(next) : [.5, .5]);
   put(0, A.t); put(1, B.t); put(2, M && M.t ? M.t : blank.t); put(3, names || blank.t);
-  const into = Math.min(1, Math.max(0, (y - tops[i]) / (vh * 1.6)));
+  const into = Math.min(1, Math.max(0, (y - tops[i]) / (vh * .9)));
   gl.uniform2f(U.res, W, H); gl.uniform2f(U.sa, ...fa.s); gl.uniform2f(U.sb, ...fb.s); gl.uniform2f(U.oa, ...fa.o); gl.uniform2f(U.ob, ...fb.o);
   gl.uniform2f(U.px, reduce ? 0 : px[0], reduce ? 0 : px[1]); gl.uniform1f(U.t, reduce ? (t > .5 ? 1 : 0) : t); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ma, MOOD[secs[i].dataset.scene]); gl.uniform1f(U.mb, next ? MOOD[next.dataset.scene] : 0); gl.uniform1f(U.into, Math.min(1, into)); gl.uniform4f(U.ga, ...GROUND(secs[i])); gl.uniform4f(U.gb, ...GROUND(next || secs[i])); gl.uniform1f(U.gone, Math.min(1, Math.max(0, (y / vh - .22) / .38))); gl.uniform1f(U.time, reduce ? 0 : ms / 1000 % 600);
   gl.uniform1f(U.heroA, hero && ready ? 1 : 0); gl.uniform1f(U.zoom, 1 + (reduce ? 0 : .05 * into)); gl.uniform1f(U.lod, Math.max(0, Math.log2(A.h / H))); 
@@ -190,6 +191,8 @@ if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
 addEventListener('deviceorientation', e => { if (e.gamma == null) return; aim = [Math.max(-1, Math.min(1, e.gamma / 25)), Math.max(-1, Math.min(1, (e.beta - 45) / 30))]; }, { passive: true });
 cv.addEventListener('webglcontextlost', () => { document.documentElement.classList.add('nolens'); secs.forEach(s => { s.style.backgroundImage = `url(${src(s)})`; }); });
+// fetch the later scenes quietly once the opening is ready, so nobody scrolls into a dark screen
+const ahead = setInterval(() => { if (!(tex['img/hero.jpg']?.t && tex['img/heromap.png']?.t)) return; const n = secs.map(src).find(u => !tex[u]?.t); if (n) want(n); else clearInterval(ahead); }, 300);
 size(); want('img/heromap.png', false); requestAnimationFrame(frame);
-return { light: () => { litFrom = performance.now(); lit = 0; }, now: () => { lit = 1.15; litFrom = 0; dirty = true; } };
+return { light: () => { lighting = 1; lit = 0; }, now: () => { lit = 1.15; lighting = 0; dirty = true; } };
 })();
