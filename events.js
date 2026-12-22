@@ -8,7 +8,7 @@ window.WEDDING = {
   ask: [
     { id: 'lunch', short: 'Welcome lunch', when: 'Saturday, 11:30 am' },
     { id: 'toast', short: 'Toast and Tribute', when: 'Saturday, 5:30 pm' },
-    { id: 'music', short: 'Music and DJ', when: 'Saturday, after dinner' },
+    { id: 'music', short: 'Music and DJ', when: 'Saturday night' },
     { id: 'stay', short: 'Staying the night', when: 'Saturday' },
     { id: 'breakfast', short: 'Breakfast', when: 'Sunday morning' },
   ],

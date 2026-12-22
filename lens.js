@@ -5,7 +5,7 @@ const cv = document.getElementById('lens'), reduce = matchMedia('(prefers-reduce
 const gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
 const secs = [...document.querySelectorAll('[data-scene]')];
 const wide = () => innerWidth / innerHeight > .8;
-const src = s => s.dataset.scene === 'hero' ? 'img/hero.jpg' : `img/${s.dataset.scene}-${wide() ? 'w' : 't'}.jpg`;
+const src = s => s.dataset.scene === 'hero' ? 'img/hero.jpg' : `img/${s.dataset.scene}-${wide() ? 'w' : 't'}.jpg?2`;
 if (!gl) {                                             // no WebGL: plain photographs behind the words
   document.documentElement.classList.add('nolens');
   secs.forEach(s => { s.style.backgroundImage = `url(${src(s)})`; });
@@ -16,7 +16,7 @@ in vec2 p; out vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`
 const FS = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform sampler2D A, B, M, N; uniform vec2 res, sa, sb, oa, ob, px; uniform float ma, mb, into; uniform vec4 ga, gb;
+uniform sampler2D A, B, M, N; uniform vec2 res, sa, sb, oa, ob, px; uniform float ma, mb, into; uniform vec4 ga, gb; uniform vec2 ra, rb;
 uniform float gone, t, lit, time, heroA, zoom, dim, lod;
 float h(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233)))*43758.5453); }
 vec2 cover(vec2 u, vec2 s, vec2 off, float z){ return off + (u-.5)*s/z; }
@@ -47,7 +47,7 @@ vec3 lens(int w, vec2 u, vec2 s, float r){
   }
   return a/n;
 }
-float reach(float e, float top){ float lo = top < .5 ? .42 : .34; return smoothstep(lo, lo + (top < .5 ? .38 : .27), e); }
+float reach(float e, vec2 r){ return smoothstep(r.x, r.y, e); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 vec3 look(vec3 c, vec2 u, float m, float s){
   float asp = res.x/res.y, L = dot(c, vec3(.3,.59,.11)); vec2 a = vec2(u.x*asp, u.y);
@@ -70,7 +70,7 @@ vec3 look(vec3 c, vec2 u, float m, float s){
     return c * f * vec3(1.08,.97,.82);
   }
   if (m < 5.5) {                                        // the toast: bubbles rising
-    vec3 g = mix(c, vec3(L)*vec3(1.30,.92,.50), .72)*.86;
+    vec3 g = mix(c, vec3(L)*vec3(1.30,.92,.50), .30)*.92;
     for (int i=0;i<3;i++){
       float z = 9.+float(i)*7.; vec2 p = a*z + vec2(0., time*(.35+.16*float(i))), id = floor(p); p = fract(p)-.5;
       float rn = h(id+float(i)*17.); vec2 o = (vec2(h(id+3.),h(id+7.))-.5)*.6;
@@ -90,8 +90,8 @@ vec3 look(vec3 c, vec2 u, float m, float s){
     return g;
   }
   float mist = n2(a*2.2 + vec2(time*.05,0.))*.6 + n2(a*4.6 - vec2(time*.04,0.))*.4;   // Sunday: haze lifting
-  c = pow(c, vec3(.86)) * vec3(1.07,1.01,.93);
-  return mix(c, vec3(.96,.93,.88), (.02+.20*mist)*(1.-s*.75));
+  c = pow(c, vec3(.96)) * vec3(1.05,1.01,.95);
+  return mix(c, vec3(.96,.93,.88), (.01+.09*mist)*(1.-s*.75));
 }
 void main(){
   vec2 u = vec2(v.x, 1.-v.y);
@@ -101,12 +101,12 @@ void main(){
   if (k > 0.) c += k*look(lens(1, cover(u,sb,ob,1.10-.10*t), sb, d*.085), u, mb, 0.);
   c *= 1.+d*.35;
   vec4 g = mix(ga, gb, k); float ea = ga.a > .5 ? 1.-u.y : u.y, eb = gb.a > .5 ? 1.-u.y : u.y;
-  float foot = mix(reach(ea,ga.a), reach(eb,gb.a), k);
+  float foot = mix(reach(ea,ra), reach(eb,rb), k);
   c = mix(c, g.rgb, foot*dim*.93);
   if (heroA > .5) {                                    // the names, standing behind the couple
     vec2 q = cover(u,sa,oa,zoom*(1.+.10*t));
-    float man = texture(M, q).b, ink = texture(N, u + px*vec2(.004)).a;
-    c = mix(c, vec3(.98,.955,.90), ink*(1.-smoothstep(.35,.65,man))*smoothstep(.45,.95,lit)*(1.-gone));
+    float man = texture(M, q).b; vec4 pen = texture(N, u + px*vec2(.004)); float ink = pen.a;
+    c = mix(c, mix(vec3(.027,.043,.035), vec3(1.,.975,.92), smoothstep(.03,1.,pen.r)), ink*(1.-smoothstep(.35,.65,man))*smoothstep(.45,.95,lit)*(1.-gone));
   }
   c += (h(gl_FragCoord.xy+fract(time)*61.)-.5)*.022;   // a little film grain
   o = vec4(c,1.);
@@ -115,7 +115,7 @@ const mk = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.c
 const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['A', 'B', 'M', 'N', 'res', 'sa', 'sb', 'oa', 'ob', 'px', 't', 'lit', 'time', 'heroA', 'zoom', 'gone', 'dim', 'lod', 'ma', 'mb', 'into', 'ga', 'gb']) U[k] = gl.getUniformLocation(pr, k);
+const U = {}; for (const k of ['A', 'B', 'M', 'N', 'res', 'sa', 'sb', 'oa', 'ob', 'px', 't', 'lit', 'time', 'heroA', 'zoom', 'gone', 'dim', 'lod', 'ma', 'mb', 'into', 'ga', 'gb', 'ra', 'rb']) U[k] = gl.getUniformLocation(pr, k);
 ['A', 'B', 'M', 'N'].forEach((k, i) => gl.uniform1i(U[k], i));
 
 const tex = {};
@@ -138,7 +138,7 @@ function want(url, mip = true) {
 }
 
 let W = 0, H = 0, dirty = true, lit = 0, lighting = 0, names = null, px = [0, 0], aim = [0, 0], tops = [], endY = Infinity;
-function measure() { tops = secs.map(s => s.getBoundingClientRect().top + scrollY); const r = document.querySelector('.reply'); endY = r ? r.getBoundingClientRect().top + scrollY + 40 : Infinity; dirty = true; }
+function measure() { reachOf = secs.map(REACH); tops = secs.map(s => s.getBoundingClientRect().top + scrollY); const r = document.querySelector('.reply'); endY = r ? r.getBoundingClientRect().top + scrollY + 40 : Infinity; dirty = true; }
 function size() {
   const w = innerWidth, h = Math.max(innerHeight, cv.clientHeight), d = Math.min(devicePixelRatio || 1, wide() ? 1.5 : 2);
   if (Math.abs(w * d - W) > 1 || Math.abs(h * d - H) > 1) { W = cv.width = Math.round(w * d); H = cv.height = Math.round(h * d); gl.viewport(0, 0, W, H); paintNames(); }
@@ -146,12 +146,21 @@ function size() {
 }
 function paintNames() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-  const put2 = (s, size, cx, y, al) => { x.font = `${size}px Bellefair, "Times New Roman", serif`; x.textAlign = al; x.fillText(s, cx, y); return x.measureText(s).width; };
+  const put2 = (s, size, cx, y, al) => {
+    x.font = `${size}px Bellefair, "Times New Roman", serif`; x.textAlign = al;
+    x.fillStyle = '#070b09'; x.shadowColor = '#070b09';
+    for (const b of [.42, .42, .14]) { x.shadowBlur = size * b; x.fillText(s, cx, y); }
+    later.push(() => { x.font = `${size}px Bellefair, "Times New Roman", serif`; x.textAlign = al; x.fillText(s, cx, y); });
+  }, later = [];
   if (wide()) { const s = Math.min(H * .27, W * .165); put2('Hitarth', s, W * .055, H * .37, 'left'); put2('and', s * .3, W * .062, H * .37 + s * .34, 'left'); put2('Priyal', s, W * .055, H * .37 + s * 1.16, 'left'); }
-  else { x.font = '100px Bellefair, "Times New Roman", serif'; const s = Math.min(W * .86 / x.measureText('Hitarth').width * 100, H * .17); put2('Hitarth', s, W * .5, H * .155 + s * .30, 'center'); put2('and Priyal', s * .74, W * .5, H * .155 + s * 1.0, 'center'); }
+  else {                                               // his hair starts at 28% of the height: every letter, tails included, ends above it
+    x.font = '100px Bellefair, "Times New Roman", serif'; const s = Math.min(W * .80 / x.measureText('and Priyal').width * 100, H * .098);
+    put2('Hitarth', s, W * .5, H * .262 - s * 1.12, 'center'); put2('and Priyal', s, W * .5, H * .262 - s * .22, 'center');
+  }
+  x.shadowColor = 'transparent'; x.shadowBlur = 0; x.fillStyle = '#fff'; later.forEach(f => f());
   if (names) gl.deleteTexture(names); names = make(c, false);
 }
-document.fonts && document.fonts.load('40px Bellefair').then(() => { paintNames(); dirty = true; }, () => {});
+document.fonts && document.fonts.load('40px Bellefair').then(() => { paintNames(); measure(); }, () => {});
 // how much of the photo fills the screen (cover), and which part
 function fit(e, focus) {
   const ra = W / H, ri = e.w / e.h, s = ra > ri ? [1, ri / ra] : [ra / ri, 1];
@@ -159,6 +168,14 @@ function fit(e, focus) {
 }
 const MOOD = { hero: 0, arrival: 1, lunch: 2, golden: 3, table: 4, toast: 5, dance: 6, morning: 7 };
 const GROUND = s => { const h = s.dataset.ground || '0a0f0d'; return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat('top' in s.dataset ? 1 : 0); };
+// How far up (or down) the shade behind the words has to reach: always at least past the words themselves, on any screen.
+const REACH = s => {
+  const top = 'top' in s.dataset, r = top ? [.34, .61] : [.42, .80], say = s.querySelector('.say'); if (!say) return r;
+  const box = say.getBoundingClientRect(), h = cv.clientHeight || innerHeight, a = say.firstElementChild.getBoundingClientRect(), b = say.lastElementChild.getBoundingClientRect();
+  const edge = top ? 1 - (b.bottom - box.top) / h : (a.top - box.top) / h, want = top ? [edge - .24, edge + .03] : [edge - .28, edge + .10];
+  return want[0] < r[0] ? want : r;
+};
+let reachOf = [];
 const focus = s => (s.dataset[wide() ? 'fw' : 'ft'] || '.5,.5').split(',').map(Number);
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -181,7 +198,7 @@ function frame(ms) {
   put(0, A.t); put(1, B.t); put(2, M && M.t ? M.t : blank.t); put(3, names || blank.t);
   const into = Math.min(1, Math.max(0, (y - tops[i]) / (vh * .9)));
   gl.uniform2f(U.res, W, H); gl.uniform2f(U.sa, ...fa.s); gl.uniform2f(U.sb, ...fb.s); gl.uniform2f(U.oa, ...fa.o); gl.uniform2f(U.ob, ...fb.o);
-  gl.uniform2f(U.px, reduce ? 0 : px[0], reduce ? 0 : px[1]); gl.uniform1f(U.t, reduce ? (t > .5 ? 1 : 0) : t); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ma, MOOD[secs[i].dataset.scene]); gl.uniform1f(U.mb, next ? MOOD[next.dataset.scene] : 0); gl.uniform1f(U.into, Math.min(1, into)); gl.uniform4f(U.ga, ...GROUND(secs[i])); gl.uniform4f(U.gb, ...GROUND(next || secs[i])); gl.uniform1f(U.gone, Math.min(1, Math.max(0, (y / vh - .22) / .38))); gl.uniform1f(U.time, reduce ? 0 : ms / 1000 % 600);
+  gl.uniform2f(U.px, reduce ? 0 : px[0], reduce ? 0 : px[1]); gl.uniform1f(U.t, reduce ? (t > .5 ? 1 : 0) : t); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ma, MOOD[secs[i].dataset.scene]); gl.uniform1f(U.mb, next ? MOOD[next.dataset.scene] : 0); gl.uniform1f(U.into, Math.min(1, into)); gl.uniform2f(U.ra, ...(reachOf[i] || [.42, .8])); gl.uniform2f(U.rb, ...(reachOf[i + 1] || [.42, .8])); gl.uniform4f(U.ga, ...GROUND(secs[i])); gl.uniform4f(U.gb, ...GROUND(next || secs[i])); gl.uniform1f(U.gone, Math.min(1, Math.max(0, (y / vh - .22) / .38))); gl.uniform1f(U.time, reduce ? 0 : ms / 1000 % 600);
   gl.uniform1f(U.heroA, hero && ready ? 1 : 0); gl.uniform1f(U.zoom, 1 + (reduce ? 0 : .05 * into)); gl.uniform1f(U.lod, Math.max(0, Math.log2(A.h / H))); 
   gl.uniform1f(U.dim, hero ? .55 + .45 * Math.min(1, Math.max(t, y / vh)) : 1);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

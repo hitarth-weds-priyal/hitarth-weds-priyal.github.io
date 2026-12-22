@@ -88,7 +88,7 @@ addEventListener('scroll', onScroll, { passive: true });
   $('#notes').innerHTML = `<div><dt>Where</dt><dd>${esc(v.name)}<br>${esc(v.place)}<br><a href="${esc(v.map)}" target="_blank" rel="noopener">Open in Maps</a></dd></div>
     <div><dt>By road</dt><dd>Around three and a half hours from Mumbai. Leave by seven and you’ll be there in good time for lunch.</dd></div>
     <div><dt>By train</dt><dd>Gholvad station is a short walk from the resort.</dd></div>
-    <div><dt>The weather</dt><dd>Warm by day, around 23 degrees after dinner. A light shawl is plenty.</dd></div>`;
+    <div><dt>The weather</dt><dd>Warm by day, around 23 degrees in the evening. A light shawl is plenty.</dd></div>`;
 }
 
 /* ---------- the reply ---------- */

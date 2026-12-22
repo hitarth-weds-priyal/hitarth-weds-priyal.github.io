@@ -53,10 +53,10 @@ h3{margin-top:14px;font:400 clamp(35px,9.200vw,54px)/1.05 var(--names)}
 [data-top] .say{justify-content:flex-start;padding-top:max(84px,calc(env(safe-area-inset-top) + 72px))}
 [data-scene=lunch] .say,[data-scene=morning] .say{text-shadow:none}
 [data-scene=lunch] .say{color:#5a1c0c;align-items:center;text-align:center;max-width:none}
-[data-scene=lunch] h3{margin:0;font-size:clamp(56px,16.500vw,120px);line-height:.92}[data-scene=lunch] .dayname{color:#8a3a14}[data-scene=lunch] .clock{font-size:clamp(34px,9vw,56px);line-height:1.2;margin-top:12px}[data-scene=lunch] .clock small{font-size:.62em}
+[data-scene=lunch] h3{margin:0;font-size:clamp(56px,16.500vw,120px);line-height:.92}[data-scene=lunch] .dayname{color:#742c0c}[data-scene=lunch] .clock{font-size:clamp(34px,9vw,56px);line-height:1.2;margin-top:12px}[data-scene=lunch] .clock small{font-size:.62em}
 [data-scene=toast] .say{color:#ffe6a8;align-items:center;text-align:center;max-width:none}[data-scene=toast] .clock{font-size:clamp(40px,11vw,68px);line-height:1}[data-scene=toast] .clock small{font-size:.55em}[data-scene=toast] .big{font-size:clamp(56px,16.500vw,130px);line-height:.9;margin-top:8px}[data-scene=toast] .say p.wear{margin-top:20px}
 [data-scene=dance] .say{color:#fff;max-width:none}[data-scene=dance] .big{font-size:clamp(68px,20.500vw,190px);line-height:.88;letter-spacing:-.025em}[data-scene=dance] .say p{margin-top:26px!important}
-[data-scene=morning] .say{color:#3b2a20}[data-scene=morning] .dayname{color:#7a4a2c}
+[data-scene=morning] .say{color:#3b2a20}[data-scene=morning] .dayname{color:#653a20}
 @media (min-width:860px){[data-top] .say{padding-top:11vh}}
 
 /* the opening */
@@ -74,6 +74,7 @@ h3{margin-top:14px;font:400 clamp(35px,9.200vw,54px)/1.05 var(--names)}
 .lead{margin-top:16px;max-width:28em;text-wrap:pretty}
 @media (min-width:860px){.act{justify-content:flex-start;padding-left:7vw}.under{text-align:left;padding-left:7vw}}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:4px 28px;border:0;border-radius:6px;background:var(--jasmine);color:var(--ink);font:600 19px/1.2 var(--ui);text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background-color .15s,transform .15s}
+@media (max-width:350px){.btn{padding-inline:18px}}
 .btn:active{transform:scale(.98)}
 .btn.line{background:rgba(8,13,11,.6);color:var(--jasmine);box-shadow:inset 0 0 0 1.5px rgba(246,241,230,.6)}
 @media (hover:hover){.btn:hover{background:#fff}.btn.line:hover{background:rgba(8,13,11,.85)}}
@@ -132,8 +133,6 @@ textarea.in1{min-height:96px;resize:vertical}
 .know>div{max-width:620px;margin:0 auto}
 .know dl{margin-top:26px;display:grid;gap:22px}
 footer{background:var(--night);padding:24px 24px max(44px,env(safe-area-inset-bottom));text-align:center;color:var(--soft)}
-footer small{display:block;max-width:34em;margin:14px auto 0;font:500 14px/1.5 var(--ui);opacity:.75}
-.cr{max-width:34em;margin:14px auto 0;font:500 15px/1.6 var(--ui)}.cr summary{display:inline-block;cursor:pointer;padding:12px 8px;color:var(--lamp)}.cr ul{margin-top:8px}
 .sound{position:fixed;z-index:9;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;border:0;border-radius:50%;background:rgba(8,13,11,.6);color:var(--lamp);display:grid;place-items:center;cursor:pointer;transition:transform .3s,opacity .3s}
 .sound.away:not(:focus-visible){opacity:0;transform:translateY(-70px);pointer-events:none}
 .sound svg{width:24px;height:24px}
@@ -157,17 +156,16 @@ footer small{display:block;max-width:34em;margin:14px auto 0;font:500 14px/1.5 v
     </div>
   </section>
   <section class="scene" id="plan" data-scene="lunch" data-ground="fdf0d2" data-top><div class="say"><p class="dayname">Saturday, 6 February</p><h3>Welcome lunch</h3><p class="clock">11:30<small>am</small></p><p>Come hungry. After this, the afternoon is yours.</p></div></section>
-  <section class="scene" data-scene="toast" data-ground="1a0d04"><div class="say"><p class="clock">5:30<small>pm</small></p><h3 class="big">Toast and Tribute</h3><p>A formal sit-down dinner, with toasts from the people who know Hitarth and Priyal best.</p><p class="wear"><b>Dress code</b> Formal evening wear</p></div></section>
-  <section class="scene" data-scene="dance" data-ground="0d0620"><div class="say"><h3 class="big">Then the music gets louder</h3><p>Music and DJ after dinner. The floor is yours.</p></div></section>
+  <section class="scene" data-scene="toast" data-ground="1a0d04"><div class="say"><p class="clock">5:30<small>pm</small></p><h3 class="big">Toast and Tribute</h3><p>An evening of toasts and stories, from the people who know Hitarth and Priyal best.</p><p class="wear"><b>Dress code</b> Ladies in gowns.<br>Gentlemen in suits, blazers or&nbsp;tuxedos.</p></div></section>
+  <section class="scene" data-scene="dance" data-ground="0d0620"><div class="say"><h3 class="big">Then the music gets louder</h3><p>Music and a DJ, late into the night. The floor is yours.</p></div></section>
   <section class="scene" data-scene="morning" data-ground="fbf0de" data-top><div class="say"><p class="dayname">Sunday, 7 February</p><h3 class="big">Breakfast, slowly</h3><p>Chai, and the stories from last night. We check out around eleven.</p></div></section>
 </main>
 <section class="reply" aria-labelledby="rh"><div class="sheet" id="reply"></div></section>
 <section class="know"><div><h2>Getting there</h2><dl id="notes"></dl></div></section>
-<footer>With love, Hitarth and Priyal<small>Photograph of the couple by MJAY Photography. Piano made with the <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> Salamander Grand Piano samples by Alexander Holm, edited and mixed.</small>
-<details class="cr"><summary>Photo credits</summary><p>From Wikimedia Commons, cropped and re-coloured. Our versions of the CC BY-SA photographs are shared under the same licences.</p><ul><li><a href="https://commons.wikimedia.org/wiki/File:Azhiyour_2.JPG">Shaded garden</a> by Arjunkarappayil, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Cheers_(4870800025).jpg">Toast</a> by Håkan Dahlström from Malmö, Sweden, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Concert_TUYA_(Unsplash).jpg">Dance floor</a> by Jorge Gordo jorgegordo, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Chai-_Indian_milk_tea,_Kolkata_-_West_Bengal_-_DSC_0024.jpg">Chai</a> by TAPAS KUMAR HALDER, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li></ul></details></footer>
+<footer>With love, Hitarth and Priyal</footer>
 <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Piano music" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mt" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
-<script src="events.js?v=1797953323"></script>
-<script src="lens.js?v=1797953323"></script>
-<script src="app.js?v=1797953323"></script>
+<script src="events.js?v=1797957265"></script>
+<script src="lens.js?v=1797957265"></script>
+<script src="app.js?v=1797957265"></script>
 </body>
 </html>
