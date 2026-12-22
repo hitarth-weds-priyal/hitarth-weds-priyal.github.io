@@ -100,14 +100,14 @@ void main(){
   if (k < 1.) c += (1.-k)*look(lens(0, cover(u,sa,oa,zoom*(1.+.10*t)), sa, da*.085), u, ma, into);
   if (k > 0.) c += k*look(lens(1, cover(u,sb,ob,1.10-.10*t), sb, d*.085), u, mb, 0.);
   c *= 1.+d*.35;
+  vec4 g = mix(ga, gb, k); float ea = ga.a > .5 ? 1.-u.y : u.y, eb = gb.a > .5 ? 1.-u.y : u.y;
+  float foot = mix(reach(ea,ga.a), reach(eb,gb.a), k);
+  c = mix(c, g.rgb, foot*dim*.93);
   if (heroA > .5) {                                    // the names, standing behind the couple
     vec2 q = cover(u,sa,oa,zoom*(1.+.10*t));
     float man = texture(M, q).b, ink = texture(N, u + px*vec2(.004)).a;
     c = mix(c, vec3(.98,.955,.90), ink*(1.-smoothstep(.35,.65,man))*smoothstep(.45,.95,lit)*(1.-gone));
   }
-  vec4 g = mix(ga, gb, k); float ea = ga.a > .5 ? 1.-u.y : u.y, eb = gb.a > .5 ? 1.-u.y : u.y;
-  float foot = mix(reach(ea,ga.a), reach(eb,gb.a), k);
-  c = mix(c, g.rgb, foot*dim*.93);
   c += (h(gl_FragCoord.xy+fract(time)*61.)-.5)*.022;   // a little film grain
   o = vec4(c,1.);
 }`;
@@ -147,7 +147,7 @@ function size() {
 function paintNames() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   const put2 = (s, size, cx, y, al) => { x.font = `${size}px Bellefair, "Times New Roman", serif`; x.textAlign = al; x.fillText(s, cx, y); return x.measureText(s).width; };
-  if (wide()) { const s = Math.min(H * .27, W * .165); put2('Hitarth', s, W * .055, H * .43, 'left'); put2('and', s * .3, W * .062, H * .43 + s * .40, 'left'); put2('Priyal', s, W * .055, H * .43 + s * 1.10, 'left'); }
+  if (wide()) { const s = Math.min(H * .27, W * .165); put2('Hitarth', s, W * .055, H * .37, 'left'); put2('and', s * .3, W * .062, H * .37 + s * .34, 'left'); put2('Priyal', s, W * .055, H * .37 + s * 1.16, 'left'); }
   else { x.font = '100px Bellefair, "Times New Roman", serif'; const s = Math.min(W * .86 / x.measureText('Hitarth').width * 100, H * .17); put2('Hitarth', s, W * .5, H * .155 + s * .30, 'center'); put2('and Priyal', s * .74, W * .5, H * .155 + s * 1.0, 'center'); }
   if (names) gl.deleteTexture(names); names = make(c, false);
 }

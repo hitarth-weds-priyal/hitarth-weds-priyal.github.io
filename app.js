@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 if (!reduce.matches) document.documentElement.classList.add('motion');
-const hero = $('#hero'), scene = $('#scene');
+const hero = $('#hero'), LAMPS = 8;
 
 /* ---------- replies kept on this phone: [{token, name}] with the current one last ---------- */
 const mine = {
@@ -21,20 +21,6 @@ let linked = null;                                   // arrived through a privat
   const m = /^#r=([a-z0-9-]{36}\.[a-z0-9-]{36})$/.exec(location.hash);
   if (m) { linked = m[1]; history.replaceState(null, '', location.pathname + location.search); }
 }
-
-/* ---------- the drawn scenes ---------- */
-const G = window.GARDEN, LAMPS = G.LAMPS;
-let lit = 0, drawnW = 0, drawnH = 0;
-function draw() {
-  const w = hero.clientWidth, h = hero.clientHeight;
-  if (w === drawnW && Math.abs(h - drawnH) < 90) return;    // ignore the address bar sliding away
-  drawnW = w; drawnH = h;
-  scene.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  scene.innerHTML = G.table(w, h, lit);
-}
-draw();
-addEventListener('resize', draw);
-document.querySelectorAll('[data-art]').forEach(el => { el.innerHTML = G[el.dataset.art](); });
 
 /* ---------- soft piano: starts with the first lamp, stops when the page is hidden ---------- */
 const sound = $('#sound');
@@ -71,25 +57,7 @@ document.addEventListener('visibilitychange', () => { if (ac) (document.hidden |
 let lastY = 0;                                       // the button steps aside while reading on, and returns on the way up
 addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - lastY) < 12) return; sound.classList.toggle('away', y > lastY && y > innerHeight * .5); lastY = y; }, { passive: true });
 
-/* ---------- the dance: scrolling turns the couple ---------- */
-if (W.danceFrames) {
-  const box = $('#dance'), cv = $('#turn'), cx = cv.getContext('2d'), line = $('#line'), N = W.danceFrames, im = [];
-  const sky = $('#sky');
-  const paintSky = () => { const w = sky.clientWidth || innerWidth, h = sky.clientHeight || innerHeight; sky.setAttribute('viewBox', `0 0 ${w} ${h}`); sky.innerHTML = G.sky(w, h); };
-  box.hidden = false; paintSky(); addEventListener('resize', paintSky);
-  if (reduce.matches) { box.style.height = 'auto'; const i = new Image(); i.src = 'dance/still.webp'; i.alt = cv.getAttribute('aria-label'); cv.replaceWith(i); line.textContent = ''; }
-  else {
-    let at = -1, queued = false, begun = false;
-    const show = k => { let j = k; while (j > 0 && !(im[j] && im[j].complete && im[j].naturalWidth)) j--; if (j === at || !(im[j] && im[j].naturalWidth)) return; at = j; cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(im[j], 0, 0, cv.width, cv.height); };
-    const frame = () => { queued = false; const r = box.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); show(Math.round(t * (N - 1))); line.style.opacity = t > .06 && t < .9 ? 0 : 1; line.textContent = t > .5 ? 'And then the toasts begin.' : 'Keep scrolling. They’ll dance.'; };
-    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
-    const begin = () => { if (begun) return; begun = true; for (let i = 0; i < N; i++) { im[i] = new Image(); im[i].onload = ask; im[i].src = `dance/f${String(i).padStart(2, '0')}.webp`; } };
-    if ('IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { begin(); io.disconnect(); } }, { rootMargin: '2400px 0px' }).observe(box); else begin();
-    addEventListener('scroll', ask, { passive: true });
-  }
-}
-
-/* ---------- lighting: the flame travels down the table, one soft plucked note per lamp ---------- */
+/* ---------- the lights: soft plucked notes as they come on ---------- */
 function pluck(i) {
   if (!ac) return;
   const hz = [220, 277.18, 329.63, 369.99, 440, 554.37, 659.26, 880][i], t = ac.currentTime + .01;
@@ -101,37 +69,24 @@ function pluck(i) {
   });
 }
 let started = false;
-function lightOne(i, sound) {
-  lit = Math.max(lit, i + 1);
-  const g = scene.querySelector(`.lamp[data-i="${i}"]`);
-  if (g) g.classList.add('on');
-  if (sound) pluck(i);
-}
-function lightAll(how) {                              // 'tap' plays the ceremony, 'now' is already lit
+function lightAll(how) {                              // 'tap' switches the bulbs on one by one, 'now' finds them already on
   if (started) return;
   started = true;
-  if (how === 'tap' && !reduce.matches) {
-    play(true, 2.3);
-    lightOne(0, true);
-    setTimeout(() => hero.classList.add('lit'), 500);
-    for (let i = 1; i < LAMPS; i++) setTimeout(() => lightOne(i, true), 420 + i * 260);
-  } else {
-    if (how === 'tap') play(true); else sound.hidden = !W.piano;
-    if (how !== 'tap') hero.classList.add('now');
-    for (let i = 0; i < LAMPS; i++) lightOne(i, false);
-    hero.classList.add('lit');
-  }
+  if (how === 'tap') play(true, reduce.matches ? 0 : 2.3);
+  else if (W.piano) paintSound();
+  if (how === 'tap') { LENS.light(); for (let i = 0; i < LAMPS; i++) setTimeout(() => pluck(i), 120 + i * 270); } else LENS.now();
+  hero.classList.add('lit');
   if (how === 'tap') setTimeout(() => $('#names').focus({ preventScroll: true }), 900);
 }
 $('#light').addEventListener('click', () => lightAll('tap'));
-scene.addEventListener('click', () => lightAll('tap'));
-addEventListener('scroll', () => { if (scrollY > 60) lightAll('now'); }, { passive: true });
+const onScroll = () => { if (scrollY > 60) lightAll('now'); hero.classList.toggle('gone', scrollY > innerHeight * .28); };
+addEventListener('scroll', onScroll, { passive: true });
 
 {
   const v = W.venue;
   $('#where').textContent = `${v.name}, Gholvad`;
   $('#notes').innerHTML = `<div><dt>Where</dt><dd>${esc(v.name)}<br>${esc(v.place)}<br><a href="${esc(v.map)}" target="_blank" rel="noopener">Open in Maps</a></dd></div>
-    <div><dt>By road</dt><dd>Around three and a half hours from Mumbai. Leave by seven and you’ll be there for eleven.</dd></div>
+    <div><dt>By road</dt><dd>Around three and a half hours from Mumbai. Leave by seven and you’ll be there in good time for lunch.</dd></div>
     <div><dt>By train</dt><dd>Gholvad station is a short walk from the resort.</dd></div>
     <div><dt>The weather</dt><dd>Warm by day, around 23 degrees after dinner. A light shawl is plenty.</dd></div>`;
 }
@@ -198,22 +153,15 @@ function form(token, was) {
 }
 
 const THANKS = {
-  yes: ['Your lamp is lit', 'We can’t wait to have you at the table.'],
-  maybe: ['We’ve kept a place for you', 'Your lamp is burning low until you know. Come back and tell us when you do.'],
-  no: ['We’ll miss you', 'We’ll light a lamp for you that evening.'],
+  yes: ['Your light is on', 'We can’t wait to have you at the table.'],
+  maybe: ['We’ve kept a light for you', 'It’s turned low until you know. Come back and tell us when you do.'],
+  no: ['We’ll miss you', 'We’ll leave a light on for you that evening.'],
 };
-function ownLamp(a) {                                 // yes: full flame on the table; maybe: low flame; no: a lamp on the windowsill
-  const s = { yes: 1, maybe: .55, no: .85 }[a], fw = 22 * s, fh = 32 * s;
-  const back = a === 'no'
-    ? '<path d="M110 0v214M290 0v214M200 0v214M110 92h180" stroke="#3c5a4d" stroke-width="3" fill="none"/><path d="M84 214h232v12H84z" fill="#2a4a3e"/>'
-    : '<path d="M-200 214h800v200h-800z" fill="#1b372d"/><path d="M-200 214h800" stroke="#a7bdb0" stroke-width="1.300"/>';
-  return `<svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${back}<circle cx="200" cy="128" r="${190 * s}" fill="url(#halo)"/><ellipse cx="200" cy="222" rx="${150 * s}" ry="${20 * s}" fill="url(#halo)"/><use href="#lampbody" x="152" y="60" width="96" height="160"/><g class="on">${G.flame(200, 121, fw, fh)}</g></svg>`;
-}
 function done(token, r, fresh) {
   const [t, s] = THANKS[r.answer], evs = W.ask.filter(e => r.events.includes(e.id)), others = mine.get().filter(x => x.token !== token);
   const link = location.origin + location.pathname + '#r=' + token;
   const wa = 'https://wa.me/?text=' + encodeURIComponent(`My reply for Hitarth and Priyal, 6 and 7 February. I can change it here: ${link}`);
-  sheet.innerHTML = `<div class="own">${ownLamp(r.answer)}<p class="nm">${esc(r.name)}</p></div><h2 id="rh" tabindex="-1">${t}</h2><p class="lead">${s}</p>
+  sheet.innerHTML = `<div class="own ${r.answer}${fresh ? ' fresh' : ''}"><i class="bulb"></i><p class="nm">${esc(r.name)}</p></div><h2 id="rh" tabindex="-1">${t}</h2><p class="lead">${s}</p>
     ${r.answer === 'no' ? '' : `<ul class="sum"><li>${r.count === 1 ? 'Just you' : r.count + ' of you'}${r.jain ? `, ${r.jain} Jain ${r.jain === 1 ? 'meal' : 'meals'}` : ''}</li>${evs.map(e => `<li>${esc(e.short)}</li>`).join('')}</ul>`}
     <div class="after"><button class="btn" id="chg" type="button">Change my reply</button>
     <a class="text" href="${esc(wa)}" target="_blank" rel="noopener">Send myself a private link to change it later</a>
