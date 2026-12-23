@@ -78,7 +78,9 @@ if (W.song && 'IntersectionObserver' in window) {
     if (!video || e.source !== video.contentWindow || e.origin !== YT) return;
     video.heard = true;
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    if (m.info && m.info.playerState === 1 && wantMusic) play(false);
+    const st = m.info && m.info.playerState;
+    if (st === 5) video.ready = true;                  // waiting for a tap. Whatever follows (-1, 3, 1) is the tap, an advert included
+    else if (wantMusic && (st === 1 || st === 3 || (st === -1 && video.ready))) { video.ready = false; play(false); }
   });
 }
 
