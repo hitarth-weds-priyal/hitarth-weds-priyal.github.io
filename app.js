@@ -1,26 +1,10 @@
 {
-const API = 'https://script.google.com/macros/s/AKfycbxaw34LLf5cztFsdomobpC2FdlSuIWxxdoMuzka7qJ7Quzjt-_6XmkbiaXW1fzvwBp8DA/exec';
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const URLAPI = LOCAL ? '/api' : API;
-const W = window.WEDDING, SKEY = 'hp-replies-v1';
+const W = window.WEDDING;
 const $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 if (!reduce.matches) document.documentElement.classList.add('motion');
 const hero = $('#hero'), LAMPS = 8;
-
-/* ---------- replies kept on this phone: [{token, name}] with the current one last ---------- */
-const mine = {
-  get() { try { const v = JSON.parse(localStorage.getItem(SKEY) || '[]'); return Array.isArray(v) ? v.filter(x => x && x.token) : []; } catch (e) { return []; } },
-  put(token, name) { const v = this.get().filter(x => x.token !== token); v.push({ token, name }); this.set(v); },
-  drop(token) { this.set(this.get().filter(x => x.token !== token)); },
-  set(v) { try { localStorage.setItem(SKEY, JSON.stringify(v)); } catch (e) {} },
-};
-let linked = null;                                   // arrived through a private "change my reply" link
-{
-  const m = /^#r=([a-z0-9-]{36}\.[a-z0-9-]{36})$/.exec(location.hash);
-  if (m) { linked = m[1]; history.replaceState(null, '', location.pathname + location.search); }
-}
 
 /* ---------- soft piano: starts with the first lamp, stops when the page is hidden ---------- */
 const sound = $('#sound');
@@ -90,106 +74,4 @@ addEventListener('scroll', onScroll, { passive: true });
     <div><dt>By train</dt><dd>Gholvad station is a short walk from the resort.</dd></div>
     <div><dt>The weather</dt><dd>Warm by day, around 23 degrees in the evening. A light shawl is plenty.</dd></div>`;
 }
-
-/* ---------- the reply ---------- */
-const sheet = $('#reply');
-const ANSWERS = { yes: 'Yes, we’ll be there', maybe: 'Maybe, still working it out', no: 'Sadly, we can’t' };
-const NET = 'That didn’t go through. Check your internet and press Send again.';
-const ERR = { name: 'Please tell us your name.', phone: 'Please enter a 10-digit phone number.', answer: 'Please choose Yes, Maybe or Can’t.', events: 'Pick at least one thing you’ll join us for.', count: 'Please check how many of you are coming.', jain: 'Jain meals can’t be more than the number coming.', full: 'Our list is full. Please message the family directly.' };
-// ten digits, or ''. A +91 or 0 in front (phones fill it in by themselves) is taken off; the server checks the same way
-function tenDigits(s) {
-  const d = s.replace(/[\s().\-\u00a0\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, '').replace(/^(\+91|0091)(?=\d{10}$)|^91(?=\d{10}$)|^0(?=\d{10}$)/, '');
-  return /^[0-9]{10}$/.test(d) ? d : '';
-}
-async function call(body) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
-  try { return await (await fetch(URLAPI, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal })).json(); }
-  finally { clearTimeout(t); }
-}
-const HEAD = (t, s) => `<p class="guj" lang="gu">પધારજો</p><h2 id="rh" tabindex="-1">${t}</h2>${s ? `<p class="lead">${s}</p>` : ''}`;
-
-function form(token, was) {
-  const d = was || { name: '', phone: '', answer: '', events: W.ask.map(e => e.id), count: 1, jain: 0, note: '' };
-  let count = d.count || 1, jain = d.jain || 0;
-  const evs = d.events && d.events.length ? d.events : W.ask.map(e => e.id);
-  sheet.innerHTML = HEAD(token ? 'Change your reply' : 'Will you join us?', W.replyBy && !token ? `Please reply by ${esc(W.replyBy)}.` : '') + `<form novalidate>
-    <div class="f"><label class="lab" for="nm">Your name</label><input class="in1" id="nm" type="text" maxlength="60" autocomplete="name" autocapitalize="words" enterkeyhint="done" value="${esc(d.name)}"></div>
-    <div class="f"><label class="lab" for="ph">Your phone number</label><span class="hint" id="phh">10 digits, so the family can reach you.</span><input class="in1" id="ph" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" enterkeyhint="done" aria-describedby="phh" value="${esc(d.phone || '')}"></div>
-    <fieldset class="f"><legend class="lab">Can you come?</legend><div class="opts">${Object.keys(ANSWERS).map(k => `<label class="opt"><input type="radio" name="answer" value="${k}"${d.answer === k ? ' checked' : ''}><span class="bx"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#tick"/></svg></span><span>${ANSWERS[k]}</span></label>`).join('')}</div></fieldset>
-    <div class="more" id="more" hidden>
-      <fieldset class="f"><legend class="lab">What will you join us for?</legend><span class="hint">Everything is ticked. Tap anything you’ll miss.</span><div class="opts">${W.ask.map(e => `<label class="opt"><input type="checkbox" name="ev" value="${esc(e.id)}"${evs.includes(e.id) ? ' checked' : ''}><span class="bx"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#tick"/></svg></span><span>${esc(e.short)}<small>${esc(e.when)}</small></span></label>`).join('')}</div></fieldset>
-      <div class="f"><span class="lab" id="cl">How many of you, including you?</span><div class="stepper" role="group" aria-labelledby="cl"><button type="button" data-s="count" data-d="-1" aria-label="One fewer">−</button><output id="count" aria-live="polite"></output><button type="button" data-s="count" data-d="1" aria-label="One more">+</button></div></div>
-      <div class="f"><span class="lab" id="jl">How many Jain meals?</span><div class="stepper" role="group" aria-labelledby="jl"><button type="button" data-s="jain" data-d="-1" aria-label="One fewer Jain meal">−</button><output id="jain" aria-live="polite"></output><button type="button" data-s="jain" data-d="1" aria-label="One more Jain meal">+</button></div></div>
-    </div>
-    <div class="f" id="notef" hidden><label class="lab" for="note">Anything you’d like to tell us?</label><span class="hint" id="nh"></span><textarea class="in1" id="note" maxlength="300" rows="3" aria-describedby="nh">${esc(d.note || '')}</textarea></div>
-    <p class="err" id="err" role="alert"></p>
-    <button class="btn send" id="send" type="submit">Send my reply</button>${token ? '<button class="text" id="keep" type="button">Keep my reply as it was</button>' : ''}
-  </form>`;
-  const fm = sheet.querySelector('form'), err = $('#err');
-  const ans = () => (fm.querySelector('[name=answer]:checked') || {}).value || '';
-  const paint = () => {
-    const a = ans();
-    $('#more').hidden = !(a === 'yes' || a === 'maybe');
-    $('#notef').hidden = !a;
-    $('#nh').textContent = a === 'no' ? 'A few words for the couple, if you like.' : 'Names of the others, allergies, help you’ll need. Leave it empty if there’s nothing.';
-    $('#count').textContent = count; $('#jain').textContent = jain;
-    fm.querySelectorAll('[data-s]').forEach(b => { const v = b.dataset.s === 'count' ? count : jain, lo = b.dataset.s === 'count' ? 1 : 0, hi = b.dataset.s === 'count' ? 12 : count; b.disabled = b.dataset.d === '1' ? v >= hi : v <= lo; });
-  };
-  paint();
-  fm.addEventListener('change', () => { err.textContent = ''; paint(); });
-  fm.addEventListener('click', e => {
-    const b = e.target.closest('[data-s]'); if (!b) return;
-    if (b.dataset.s === 'count') { count += +b.dataset.d; jain = Math.min(jain, count); } else jain += +b.dataset.d;
-    paint();
-  });
-  if (token) $('#keep').onclick = () => done(token, was, false);
-  fm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const a = ans(), body = { op: 'rsvp', token: token || undefined, name: $('#nm').value.trim(), phone: tenDigits($('#ph').value), answer: a, events: a === 'no' ? [] : [...fm.querySelectorAll('[name=ev]:checked')].map(x => x.value), count, jain, note: $('#note').value };
-    const bad = body.name.length < 2 ? 'name' : !body.phone ? 'phone' : !a ? 'answer' : a !== 'no' && !body.events.length ? 'events' : '';
-    if (bad) { err.textContent = ERR[bad]; if (bad === 'name') $('#nm').focus(); if (bad === 'phone') $('#ph').focus(); return; }
-    const s = $('#send'); s.disabled = true; s.textContent = 'Sending'; err.textContent = '';
-    try {
-      const r = await call(body);
-      if (r.ok) { if (token && r.token !== token) mine.drop(token); mine.put(r.token, r.rsvp.name); done(r.token, r.rsvp, true); return; }
-      err.textContent = ERR[r.err] || NET;
-    } catch (x) { err.textContent = NET; }
-    s.disabled = false; s.textContent = 'Send my reply';
-  });
-}
-
-const THANKS = {
-  yes: ['Your light is on', 'We can’t wait to have you at the table.'],
-  maybe: ['We’ve kept a light for you', 'It’s turned low until you know. Come back and tell us when you do.'],
-  no: ['We’ll miss you', 'We’ll leave a light on for you that evening.'],
-};
-function done(token, r, fresh) {
-  const [t, s] = THANKS[r.answer], evs = W.ask.filter(e => r.events.includes(e.id)), others = mine.get().filter(x => x.token !== token);
-  const link = location.origin + location.pathname + '#r=' + token;
-  const wa = 'https://wa.me/?text=' + encodeURIComponent(`My reply for Hitarth and Priyal, 6 and 7 February. I can change it here: ${link}`);
-  sheet.innerHTML = `<div class="own ${r.answer}${fresh ? ' fresh' : ''}"><i class="bulb"></i><p class="nm">${esc(r.name)}</p></div><h2 id="rh" tabindex="-1">${t}</h2><p class="lead">${s}</p>
-    ${r.answer === 'no' ? '' : `<ul class="sum"><li>${r.count === 1 ? 'Just you' : r.count + ' of you'}${r.jain ? `, ${r.jain} Jain ${r.jain === 1 ? 'meal' : 'meals'}` : ''}</li>${evs.map(e => `<li>${esc(e.short)}</li>`).join('')}</ul>`}
-    <div class="after"><button class="btn" id="chg" type="button">Change my reply</button>
-    <a class="text" href="${esc(wa)}" target="_blank" rel="noopener">Send myself a private link to change it later</a>
-    <button class="text" id="new" type="button">Reply for someone else</button>
-    ${others.map(x => `<button class="text" data-o="${esc(x.token)}" type="button">See ${esc(x.name)}’s reply</button>`).join('')}</div>`;
-  $('#goreply').textContent = 'My reply';
-  $('#chg').onclick = () => { form(token, r); toTop(); };
-  $('#new').onclick = () => { form(null); toTop(); };
-  sheet.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => load(b.dataset.o); });
-  if (fresh) toTop();
-}
-function toTop() { sheet.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' }); const h = $('#rh'); if (h) h.focus({ preventScroll: true }); }
-async function load(token) {
-  sheet.innerHTML = HEAD('Finding your reply');
-  try {
-    const r = await call({ op: 'me', token });
-    if (r.ok) { mine.put(token, r.rsvp.name); done(token, r.rsvp, false); return; }
-    if (r.err === 'token') { mine.drop(token); form(null); return; }
-  } catch (e) {}
-  sheet.innerHTML = HEAD('We couldn’t load your reply', 'Your reply is safe. Check your internet and try again.') + '<div class="after"><button class="btn" id="again" type="button">Try again</button></div>';
-  $('#again').onclick = () => load(token);
-}
-const last = linked || (mine.get().slice(-1)[0] || {}).token;
-if (last) { lightAll('now'); load(last).then(() => { if (linked) toTop(); }); } else form(null);
 }

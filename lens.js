@@ -138,7 +138,7 @@ function want(url, mip = true) {
 }
 
 let W = 0, H = 0, dirty = true, lit = 0, lighting = 0, names = null, px = [0, 0], aim = [0, 0], tops = [], endY = Infinity;
-function measure() { reachOf = secs.map(REACH); tops = secs.map(s => s.getBoundingClientRect().top + scrollY); const r = document.querySelector('.reply'); endY = r ? r.getBoundingClientRect().top + scrollY + 40 : Infinity; dirty = true; }
+function measure() { reachOf = secs.map(REACH); tops = secs.map(s => s.getBoundingClientRect().top + scrollY); const r = document.querySelector('.know'); endY = r ? r.getBoundingClientRect().top + scrollY + 40 : Infinity; dirty = true; }
 function size() {
   const w = innerWidth, h = Math.max(innerHeight, cv.clientHeight), d = Math.min(devicePixelRatio || 1, wide() ? 1.5 : 2);
   if (Math.abs(w * d - W) > 1 || Math.abs(h * d - H) > 1) { W = cv.width = Math.round(w * d); H = cv.height = Math.round(h * d); gl.viewport(0, 0, W, H); paintNames(); }
@@ -181,7 +181,7 @@ function frame(ms) {
   const y = scrollY, vh = innerHeight; let i = 0;
   while (i < secs.length - 1 && y >= tops[i + 1] - vh * .12) i++;
   const next = secs[i + 1], t = next ? Math.min(1, Math.max(0, (y - (tops[i + 1] - vh * .86)) / (vh * .74))) : 0;
-  if (y > endY) return;                                     // the reply sheet covers everything
+  if (y > endY) return;                                     // the "Getting there" page covers everything
   // counted in frames actually shown, so a phone that stutters while the piano loads never skips the lights
   const step = Math.min(50, ms - (frame.last || ms)); frame.last = ms;
   px = px.map((p, k) => p + (aim[k] - p) * .06);
