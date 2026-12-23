@@ -6,7 +6,7 @@ window.WEDDING = {
   piano: true,                                        // true once piano.m4a and piano.mp3 are in place
   danceFrames: 0,                                     // how many site/dance/fNN.webp there are; 0 hides the dance
   ask: [
-    { id: 'lunch', short: 'Welcome lunch', when: 'Saturday, 11:30 am' },
+    { id: 'lunch', short: 'Arrival and lunch', when: 'Saturday, from 11:30 am' },
     { id: 'toast', short: 'Toast and Tribute', when: 'Saturday, 5:30 pm' },
     { id: 'music', short: 'Music and DJ', when: 'Saturday night' },
     { id: 'stay', short: 'Staying the night', when: 'Saturday' },

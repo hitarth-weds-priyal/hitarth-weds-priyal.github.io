@@ -95,7 +95,12 @@ addEventListener('scroll', onScroll, { passive: true });
 const sheet = $('#reply');
 const ANSWERS = { yes: 'Yes, we’ll be there', maybe: 'Maybe, still working it out', no: 'Sadly, we can’t' };
 const NET = 'That didn’t go through. Check your internet and press Send again.';
-const ERR = { name: 'Please tell us your name.', answer: 'Please choose Yes, Maybe or Can’t.', events: 'Pick at least one thing you’ll join us for.', count: 'Please check how many of you are coming.', jain: 'Jain meals can’t be more than the number coming.', full: 'Our list is full. Please message the family directly.' };
+const ERR = { name: 'Please tell us your name.', phone: 'Please enter a 10-digit phone number.', answer: 'Please choose Yes, Maybe or Can’t.', events: 'Pick at least one thing you’ll join us for.', count: 'Please check how many of you are coming.', jain: 'Jain meals can’t be more than the number coming.', full: 'Our list is full. Please message the family directly.' };
+// ten digits, or ''. A +91 or 0 in front (phones fill it in by themselves) is taken off; the server checks the same way
+function tenDigits(s) {
+  const d = s.replace(/[\s().\-\u00a0\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, '').replace(/^(\+91|0091)(?=\d{10}$)|^91(?=\d{10}$)|^0(?=\d{10}$)/, '');
+  return /^[0-9]{10}$/.test(d) ? d : '';
+}
 async function call(body) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
   try { return await (await fetch(URLAPI, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal })).json(); }
@@ -104,11 +109,12 @@ async function call(body) {
 const HEAD = (t, s) => `<p class="guj" lang="gu">પધારજો</p><h2 id="rh" tabindex="-1">${t}</h2>${s ? `<p class="lead">${s}</p>` : ''}`;
 
 function form(token, was) {
-  const d = was || { name: '', answer: '', events: W.ask.map(e => e.id), count: 1, jain: 0, note: '' };
+  const d = was || { name: '', phone: '', answer: '', events: W.ask.map(e => e.id), count: 1, jain: 0, note: '' };
   let count = d.count || 1, jain = d.jain || 0;
   const evs = d.events && d.events.length ? d.events : W.ask.map(e => e.id);
   sheet.innerHTML = HEAD(token ? 'Change your reply' : 'Will you join us?', W.replyBy && !token ? `Please reply by ${esc(W.replyBy)}.` : '') + `<form novalidate>
     <div class="f"><label class="lab" for="nm">Your name</label><input class="in1" id="nm" type="text" maxlength="60" autocomplete="name" autocapitalize="words" enterkeyhint="done" value="${esc(d.name)}"></div>
+    <div class="f"><label class="lab" for="ph">Your phone number</label><span class="hint" id="phh">10 digits, so the family can reach you.</span><input class="in1" id="ph" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" enterkeyhint="done" aria-describedby="phh" value="${esc(d.phone || '')}"></div>
     <fieldset class="f"><legend class="lab">Can you come?</legend><div class="opts">${Object.keys(ANSWERS).map(k => `<label class="opt"><input type="radio" name="answer" value="${k}"${d.answer === k ? ' checked' : ''}><span class="bx"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#tick"/></svg></span><span>${ANSWERS[k]}</span></label>`).join('')}</div></fieldset>
     <div class="more" id="more" hidden>
       <fieldset class="f"><legend class="lab">What will you join us for?</legend><span class="hint">Everything is ticked. Tap anything you’ll miss.</span><div class="opts">${W.ask.map(e => `<label class="opt"><input type="checkbox" name="ev" value="${esc(e.id)}"${evs.includes(e.id) ? ' checked' : ''}><span class="bx"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#tick"/></svg></span><span>${esc(e.short)}<small>${esc(e.when)}</small></span></label>`).join('')}</div></fieldset>
@@ -139,9 +145,9 @@ function form(token, was) {
   if (token) $('#keep').onclick = () => done(token, was, false);
   fm.addEventListener('submit', async e => {
     e.preventDefault();
-    const a = ans(), body = { op: 'rsvp', token: token || undefined, name: $('#nm').value.trim(), answer: a, events: a === 'no' ? [] : [...fm.querySelectorAll('[name=ev]:checked')].map(x => x.value), count, jain, note: $('#note').value };
-    const bad = body.name.length < 2 ? 'name' : !a ? 'answer' : a !== 'no' && !body.events.length ? 'events' : '';
-    if (bad) { err.textContent = ERR[bad]; if (bad === 'name') $('#nm').focus(); return; }
+    const a = ans(), body = { op: 'rsvp', token: token || undefined, name: $('#nm').value.trim(), phone: tenDigits($('#ph').value), answer: a, events: a === 'no' ? [] : [...fm.querySelectorAll('[name=ev]:checked')].map(x => x.value), count, jain, note: $('#note').value };
+    const bad = body.name.length < 2 ? 'name' : !body.phone ? 'phone' : !a ? 'answer' : a !== 'no' && !body.events.length ? 'events' : '';
+    if (bad) { err.textContent = ERR[bad]; if (bad === 'name') $('#nm').focus(); if (bad === 'phone') $('#ph').focus(); return; }
     const s = $('#send'); s.disabled = true; s.textContent = 'Sending'; err.textContent = '';
     try {
       const r = await call(body);

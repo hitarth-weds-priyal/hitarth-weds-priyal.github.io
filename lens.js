@@ -152,11 +152,9 @@ function paintNames() {
     for (const b of [.42, .42, .14]) { x.shadowBlur = size * b; x.fillText(s, cx, y); }
     later.push(() => { x.font = `${size}px Bellefair, "Times New Roman", serif`; x.textAlign = al; x.fillText(s, cx, y); });
   }, later = [];
-  if (wide()) { const s = Math.min(H * .27, W * .165); put2('Hitarth', s, W * .055, H * .37, 'left'); put2('and', s * .3, W * .062, H * .37 + s * .34, 'left'); put2('Priyal', s, W * .055, H * .37 + s * 1.16, 'left'); }
-  else {                                               // his hair starts at 28% of the height: every letter, tails included, ends above it
-    x.font = '100px Bellefair, "Times New Roman", serif'; const s = Math.min(W * .80 / x.measureText('and Priyal').width * 100, H * .098);
-    put2('Hitarth', s, W * .5, H * .262 - s * 1.12, 'center'); put2('and Priyal', s, W * .5, H * .262 - s * .22, 'center');
-  }
+  // one heading, T&T. On a phone his hair starts at 28% of the height, so the letters stand above it
+  if (wide()) put2('T&T', Math.min(H * .40, W * .24), W * .05, H * .50, 'left');
+  else put2('T&T', Math.min(W * .42, H * .20), W * .5, H * .248, 'center');
   x.shadowColor = 'transparent'; x.shadowBlur = 0; x.fillStyle = '#fff'; later.forEach(f => f());
   if (names) gl.deleteTexture(names); names = make(c, false);
 }
