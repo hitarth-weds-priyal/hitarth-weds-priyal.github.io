@@ -49,7 +49,6 @@ function paintSound() { sound.hidden = !W.piano; sound.setAttribute('aria-presse
 function play(on, delay = 0) {
   if (!W.piano || !audio()) return;
   wantMusic = on;
-  if (on) song('pauseVideo');
   if (on) { ac.resume().catch(() => {}); piano(ac.currentTime + delay); } else ac.suspend().catch(() => {});
   paintSound();
 }
@@ -57,32 +56,6 @@ sound.addEventListener('click', () => play(!wantMusic));
 document.addEventListener('visibilitychange', () => { if (ac) (document.hidden || !wantMusic ? ac.suspend() : ac.resume()).catch(() => {}); });
 let lastY = 0;                                       // the button steps aside while reading on, and returns on the way up
 addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - lastY) < 12) return; sound.classList.toggle('away', y > lastY && y > innerHeight * .5); lastY = y; }, { passive: true });
-
-/* ---------- the song: YouTube's own visible player, fetched when the guest gets near it. It and the piano never play together ---------- */
-let video = null;
-const YT = 'https://www.youtube-nocookie.com';
-function song(func, args = []) { if (video && video.contentWindow) video.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), YT); }
-if (W.song && 'IntersectionObserver' in window) {
-  const box = $('#song'); box.hidden = false;
-  new IntersectionObserver((seen, eye) => {
-    if (!seen.some(x => x.isIntersecting)) return;
-    eye.disconnect();
-    video = document.createElement('iframe');
-    video.title = W.song.title; video.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; video.allowFullscreen = true;
-    video.referrerPolicy = 'strict-origin-when-cross-origin';
-    video.src = `${YT}/embed/${encodeURIComponent(W.song.id)}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
-    video.onload = () => { let n = 0; const t = setInterval(() => { video.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT); if (++n > 8 || video.heard) clearInterval(t); }, 300); };
-    box.querySelector('.vid').append(video);
-  }, { rootMargin: '900px 0px' }).observe(box);
-  addEventListener('message', e => {
-    if (!video || e.source !== video.contentWindow || e.origin !== YT) return;
-    video.heard = true;
-    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    const st = m.info && m.info.playerState;
-    if (st === 5) video.ready = true;                  // waiting for a tap. Whatever follows (-1, 3, 1) is the tap, an advert included
-    else if (wantMusic && (st === 1 || st === 3 || (st === -1 && video.ready))) { video.ready = false; play(false); }
-  });
-}
 
 /* ---------- the lights: soft plucked notes as they come on ---------- */
 function pluck(i) {
