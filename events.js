@@ -4,6 +4,7 @@ window.WEDDING = {
   venue: { name: 'Treat Beach Resort & Spa', place: 'Gholvad, Maharashtra', map: 'https://maps.google.com/maps?q=Treat%20Beach%20Resort%20%26%20Spa%20Gholvad' },
   replyBy: '',                                        // e.g. '10 January'
   piano: true,                                        // true once piano.m4a and piano.mp3 are in place
+  song: { id: 'QgaTQ5-XfMM', title: 'A Thousand Years, piano and cello, by The Piano Guys' },   // a YouTube video, played in YouTube's own player; null hides it
   danceFrames: 0,                                     // how many site/dance/fNN.webp there are; 0 hides the dance
   ask: [
     { id: 'lunch', short: 'Arrival and lunch', when: 'Saturday, from 11:30 am' },

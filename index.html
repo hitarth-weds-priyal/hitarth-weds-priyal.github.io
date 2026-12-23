@@ -132,6 +132,9 @@ textarea.in1{min-height:96px;resize:vertical}
 .know{background:var(--night);padding:84px 24px 60px}
 .know>div{max-width:620px;margin:0 auto}
 .know dl{margin-top:26px;display:grid;gap:22px}
+.song{max-width:620px;margin:0 auto;padding:72px 24px 0}.song[hidden]{display:none}
+.song .vid{margin-top:22px;height:max(200px,calc((min(100vw,620px) - 48px)*.5625));background:#000;border-radius:6px;overflow:hidden}
+.song iframe{display:block;width:100%;height:100%;border:0}
 footer{background:var(--night);padding:24px 24px max(44px,env(safe-area-inset-bottom));text-align:center;color:var(--soft)}
 .sound{position:fixed;z-index:9;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;border:0;border-radius:50%;background:rgba(8,13,11,.6);color:var(--lamp);display:grid;place-items:center;cursor:pointer;transition:transform .3s,opacity .3s}
 .sound.away:not(:focus-visible){opacity:0;transform:translateY(-70px);pointer-events:none}
@@ -160,12 +163,12 @@ footer{background:var(--night);padding:24px 24px max(44px,env(safe-area-inset-bo
   <section class="scene" data-scene="dance" data-ground="0d0620"><div class="say"><h3 class="big">Then the music gets louder</h3><p>Music and DJ, late into the night. The floor is yours.</p></div></section>
   <section class="scene" data-scene="morning" data-ground="fbf0de" data-top><div class="say"><p class="dayname">Sunday, 7 February</p><h3 class="big">Breakfast, slowly</h3><p>Chai, and the stories from last night. We check out around eleven.</p></div></section>
 </main>
-<section class="reply" aria-labelledby="rh"><div class="sheet" id="reply"></div></section>
+<section class="reply" aria-labelledby="rh"><div class="song" id="song" hidden><h2>A little music</h2><div class="vid"></div></div><div class="sheet" id="reply"></div></section>
 <section class="know"><div><h2>Getting there</h2><dl id="notes"></dl></div></section>
 <footer>With Love, Vora &amp; Saiya Family</footer>
 <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Piano music" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="wv" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mt" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
-<script src="events.js?v=1798034515"></script>
-<script src="lens.js?v=1798034515"></script>
-<script src="app.js?v=1798034515"></script>
+<script src="events.js?v=1798037254"></script>
+<script src="lens.js?v=1798037254"></script>
+<script src="app.js?v=1798037254"></script>
 </body>
 </html>
